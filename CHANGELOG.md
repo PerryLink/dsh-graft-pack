@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] - 2026-12-31
+
+### Changed
+
+- Harden npm release packaging: `package.json` metadata cleanup, explicit npmjs.org `publishConfig.registry`, automatic `prepack` build, and `CHANGELOG.md` included in the tarball.
+- Release workflow now rejects a `v*` tag whose version does not match `package.json`, and publishes via npm Trusted Publishing (OIDC) with provenance once the npmjs.com trusted publisher is configured.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

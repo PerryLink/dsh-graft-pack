@@ -21,7 +21,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
-          cache: pnpm
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -36,10 +35,15 @@ jobs:
 
       - name: Verify changelog version
         run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             VERSION="${GITHUB_REF_NAME#v}"
+            if [ "${VERSION}" != "${PKG_VERSION}" ]; then
+              echo "tag v${VERSION} does not match package.json version ${PKG_VERSION}"
+              exit 1
+            fi
           else
-            VERSION="$(node -p "require('./package.json').version")"
+            VERSION="${PKG_VERSION}"
           fi
           grep -q "## \[${VERSION}\]" CHANGELOG.md || { echo "CHANGELOG.md has no '## [${VERSION}]' section"; exit 1; }
 

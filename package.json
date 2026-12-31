@@ -1,12 +1,10 @@
 {
   "name": "dsh-graft-pack",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": false,
   "description": "Single-entrypoint migration & onboarding meta-plugin for DeepSeek Harness (DSH): bundles Core 4 migration/grafting plugins (dsh-desk-migrate, dsh-skill-graft, dsh-agent-graft, dsh-permission-rules) with zero-plaintext secret stripping, lossless cordis.patch.yml merging, and one-restart Addon presets.",
   "author": "PerryLink",
-  "private": false,
   "icon": "./icon.svg",
-  "author": "PerryLink",
   "license": "MIT",
   "type": "module",
   "main": "./lib/index.js",
@@ -28,6 +26,7 @@
     "cordis.patch.yml",
     "icon.svg",
     "locale/*.json",
+    "CHANGELOG.md",
     "README.md",
     "LICENSE"
   ],
@@ -85,7 +84,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/*.test.ts",
-    "check": "pnpm run typecheck && pnpm run build && pnpm test"
+    "check": "pnpm run typecheck && pnpm run build && pnpm test",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@perrylink/dsh-core": "^0.1.0",
@@ -103,7 +103,8 @@
     "typescript": "^5.8.2"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "repository": {
     "type": "git",
