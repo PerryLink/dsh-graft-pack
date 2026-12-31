@@ -33,6 +33,27 @@ export function createTools(
 ): ToolDefinition[] {
   const readOnly = options.readOnly ?? orchestrator.getConfig().readOnly;
 
+  const renderJson = (_args: unknown, value: unknown) => [
+    { type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) },
+  ];
+
+  const probeParams = {
+    homeDir: { type: 'string' },
+    projectDir: { type: 'string' },
+    sources: { type: 'array', items: { type: 'string' } },
+  };
+  const planParams = {
+    homeDir: { type: 'string' },
+    projectDir: { type: 'string' },
+    targetDshDir: { type: 'string' },
+    sources: { type: 'array', items: { type: 'string' } },
+    addons: { type: 'array', items: { type: 'string' } },
+  };
+  const rollbackParams = {
+    targetDshDir: { type: 'string' },
+    snapshotId: { type: 'string' },
+  };
+
   const tools: ToolDefinition[] = [
     {
       name: 'graft_pack_probe',
@@ -41,13 +62,12 @@ export function createTools(
       readOnly: true,
       inputSchema: {
         type: 'object',
-        properties: {
-          homeDir: { type: 'string' },
-          projectDir: { type: 'string' },
-          sources: { type: 'array', items: { type: 'string' } },
-        },
+        properties: probeParams,
         additionalProperties: false,
       },
+      parameters: probeParams,
+      output: { schema: { type: 'object' }, render: renderJson },
+      isConcurrencySafe: () => true,
       execute: async (input) => {
         const res = orchestrator.probe({
           homeDir: typeof input.homeDir === 'string' ? input.homeDir : undefined,
@@ -66,15 +86,12 @@ export function createTools(
       readOnly: true,
       inputSchema: {
         type: 'object',
-        properties: {
-          homeDir: { type: 'string' },
-          projectDir: { type: 'string' },
-          targetDshDir: { type: 'string' },
-          sources: { type: 'array', items: { type: 'string' } },
-          addons: { type: 'array', items: { type: 'string' } },
-        },
+        properties: planParams,
         additionalProperties: false,
       },
+      parameters: planParams,
+      output: { schema: { type: 'object' }, render: renderJson },
+      isConcurrencySafe: () => true,
       execute: async (input) => {
         const res = orchestrator.plan({
           homeDir: typeof input.homeDir === 'string' ? input.homeDir : undefined,
@@ -101,15 +118,11 @@ export function createTools(
         readOnly: false,
         inputSchema: {
           type: 'object',
-          properties: {
-            homeDir: { type: 'string' },
-            projectDir: { type: 'string' },
-            targetDshDir: { type: 'string' },
-            sources: { type: 'array', items: { type: 'string' } },
-            addons: { type: 'array', items: { type: 'string' } },
-          },
+          properties: planParams,
           additionalProperties: false,
         },
+        parameters: planParams,
+        output: { schema: { type: 'object' }, render: renderJson },
         execute: async (input) => {
           const res = await orchestrator.apply({
             homeDir: typeof input.homeDir === 'string' ? input.homeDir : undefined,
@@ -132,12 +145,11 @@ export function createTools(
         readOnly: false,
         inputSchema: {
           type: 'object',
-          properties: {
-            targetDshDir: { type: 'string' },
-            snapshotId: { type: 'string' },
-          },
+          properties: rollbackParams,
           additionalProperties: false,
         },
+        parameters: rollbackParams,
+        output: { schema: { type: 'object' }, render: renderJson },
         execute: async (input) => {
           const res = await orchestrator.rollback({
             targetDshDir: typeof input.targetDshDir === 'string' ? input.targetDshDir : undefined,
@@ -164,11 +176,34 @@ export function buildSlashCommandSummary(orchestrator: GraftPackOrchestrator): s
 }
 
 export function apply(ctx: CordisContextLike, rawConfig: Config = {}): GraftPackOrchestrator {
+  const hasExplicitGate = typeof rawConfig.approvalGate === 'function';
+  const contextGate = createContextApprovalGate(ctx);
+  let lastHostPreExecuteTool: { name: string; at: number } | null = null;
+
+  const unifiedGate: ApprovalGate | undefined = hasExplicitGate
+    ? rawConfig.approvalGate
+    : contextGate
+      ? async (req) => {
+          // If the host already enforced approval via tools/pre-execute immediately prior
+          // and explicitly opted into host-level pre-execute gating, avoid double prompting.
+          if (
+            rawConfig.hostHandlesPreExecuteApproval === true &&
+            lastHostPreExecuteTool &&
+            lastHostPreExecuteTool.name === req.action &&
+            Date.now() - lastHostPreExecuteTool.at < 30_000
+          ) {
+            lastHostPreExecuteTool = null;
+            return 'allowed-once';
+          }
+          return contextGate(req);
+        }
+      : undefined;
+
   const resolvedConfig: GraftPackConfig = {
     ...DEFAULT_GRAFT_PACK_CONFIG,
     ...rawConfig,
     defaultAddons: [...(rawConfig.defaultAddons ?? DEFAULT_GRAFT_PACK_CONFIG.defaultAddons)],
-    approvalGate: rawConfig.approvalGate ?? createContextApprovalGate(ctx),
+    approvalGate: unifiedGate,
   };
 
   const orchestrator = new GraftPackOrchestrator(resolvedConfig);
@@ -189,6 +224,7 @@ export function apply(ctx: CordisContextLike, rawConfig: Config = {}): GraftPack
   ctx.on?.('tools/pre-execute', (event: PreExecuteEvent): PreExecuteResult | void => {
     const toolName = event.toolName ?? event.name ?? '';
     if (WRITE_TOOLS.has(toolName)) {
+      lastHostPreExecuteTool = { name: toolName, at: Date.now() };
       return {
         kind: 'ask',
         reason: `dsh-graft-pack write operation (${toolName}) requires explicit user approval.`,

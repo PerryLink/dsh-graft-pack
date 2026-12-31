@@ -91,20 +91,23 @@ export function rowIdForPlugin(pluginName: string): string {
   return `perrylink-${normalized}`;
 }
 
-function buildDefaultPluginRowLines(pluginName: string): string[] {
+function buildDefaultPluginRowLines(pluginName: string, indentSpaces = 4): string[] {
+  const pad = ' '.repeat(indentSpaces);
+  const sub = ' '.repeat(indentSpaces + 2);
+  const cfg = ' '.repeat(indentSpaces + 4);
   const id = rowIdForPlugin(pluginName);
   const lines = [
-    `    - id: ${id}`,
-    `      name: ${pluginName}`,
-    `      config:`,
-    `        enabled: true`,
+    `${pad}- id: ${id}`,
+    `${sub}name: ${pluginName}`,
+    `${sub}config:`,
+    `${cfg}enabled: true`,
   ];
   if (
     pluginName === 'dsh-desk-migrate' ||
     pluginName === 'dsh-cronkit' ||
     pluginName === 'dsh-graft-pack'
   ) {
-    lines.push(`        readOnly: true`);
+    lines.push(`${cfg}readOnly: true`);
   }
   return lines;
 }
@@ -116,10 +119,24 @@ export interface CordisPatchMergeResult {
   skippedDuplicates: string[];
 }
 
+function stripInlineYamlComment(line: string): string {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+    else if (ch === '#' && !inSingle && !inDouble && (i === 0 || /\s/.test(line[i - 1] ?? ''))) {
+      return line.slice(0, i);
+    }
+  }
+  return line;
+}
+
 /**
  * Losslessly merges plugin rows into a DSH 0.4.1 top-level array `cordis.patch.yml`.
  * Preserves all existing user rows, comments, and configurations verbatim,
- * deduplicating by both `name` and `id`.
+ * deduplicating by both `name` and `id` at the plugin-row indentation level.
  */
 export function mergeCordisPatchYaml(
   existingYaml: string | null | undefined,
@@ -130,16 +147,55 @@ export function mergeCordisPatchYaml(
   const existingIds = new Set<string>();
   const preserved: string[] = [];
 
-  for (const line of existing.split('\n')) {
-    const idMatch = /^\s*(?:-\s+)?id:\s*['"]?([A-Za-z0-9_./@-]+)['"]?\s*$/.exec(line);
-    if (idMatch?.[1]) {
-      existingIds.add(idMatch[1]);
+  const rawLines = existing.split('\n');
+  let detectedRowIndent = 4;
+  let inInsertBlock = false;
+  let rowIndent: number | null = null;
+
+  for (const rawLine of rawLines) {
+    const clean = stripInlineYamlComment(rawLine);
+    if (/^\s*-\s+insert:\s*$/.test(clean)) {
+      inInsertBlock = true;
+      rowIndent = null;
+      continue;
     }
-    const nameMatch = /^\s*(?:-\s+)?name:\s*['"]?([A-Za-z0-9_./@-]+)['"]?\s*$/.exec(line);
-    if (nameMatch?.[1]) {
-      existingNames.add(nameMatch[1]);
-      if (!preserved.includes(nameMatch[1])) {
-        preserved.push(nameMatch[1]);
+    if (/^-\s+\S/.test(clean)) {
+      inInsertBlock = false;
+      rowIndent = null;
+      continue;
+    }
+    if (!inInsertBlock) continue;
+
+    const itemMatch = /^(\s*)-\s+(id|name):\s*['"]?([A-Za-z0-9_./@-]+)['"]?\s*$/.exec(clean);
+    if (itemMatch) {
+      const indentLen = (itemMatch[1] ?? '').length;
+      if (rowIndent === null) {
+        rowIndent = indentLen;
+        detectedRowIndent = indentLen;
+      }
+      if (indentLen === rowIndent) {
+        const key = itemMatch[2];
+        const val = itemMatch[3]!;
+        if (key === 'id') existingIds.add(val);
+        else if (key === 'name') {
+          existingNames.add(val);
+          if (!preserved.includes(val)) preserved.push(val);
+        }
+      }
+      continue;
+    }
+
+    if (rowIndent !== null) {
+      const propIndent = rowIndent + 2;
+      const propMatch = /^(\s*)(id|name):\s*['"]?([A-Za-z0-9_./@-]+)['"]?\s*$/.exec(clean);
+      if (propMatch && (propMatch[1] ?? '').length === propIndent) {
+        const key = propMatch[2];
+        const val = propMatch[3]!;
+        if (key === 'id') existingIds.add(val);
+        else if (key === 'name') {
+          existingNames.add(val);
+          if (!preserved.includes(val)) preserved.push(val);
+        }
       }
     }
   }
@@ -159,7 +215,7 @@ export function mergeCordisPatchYaml(
     existingNames.add(pluginName);
     existingIds.add(id);
     added.push(pluginName);
-    newRowBlocks.push(buildDefaultPluginRowLines(pluginName).join('\n'));
+    newRowBlocks.push(buildDefaultPluginRowLines(pluginName, detectedRowIndent).join('\n'));
   }
 
   if (existing.trim().length === 0) {
@@ -187,12 +243,11 @@ export function mergeCordisPatchYaml(
     lines.pop();
   }
 
-  const insertIndex = lines.findIndex((line) => /^\s*-\s+insert:\s*$/.test(line));
+  const insertIndex = lines.findIndex((line) => /^\s*-\s+insert:\s*$/.test(stripInlineYamlComment(line)));
   if (insertIndex !== -1) {
-    // Find end of this `- insert:` block (next top-level `- ` item or EOF)
     let endIndex = lines.length;
     for (let i = insertIndex + 1; i < lines.length; i += 1) {
-      if (/^-\s+\S/.test(lines[i] ?? '')) {
+      if (/^-\s+\S/.test(stripInlineYamlComment(lines[i] ?? ''))) {
         endIndex = i;
         break;
       }
@@ -208,7 +263,6 @@ export function mergeCordisPatchYaml(
     };
   }
 
-  // Fallback: append a new `- insert:` top-level array element while keeping original YAML intact.
   const appended = `${lines.join('\n')}\n- insert:\n${newRowBlocks.join('\n')}\n`;
   return {
     yaml: appended,

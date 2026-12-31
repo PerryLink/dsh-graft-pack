@@ -40,6 +40,8 @@ export interface GraftPackConfig {
   readOnly: boolean;
   autoDetectSources: boolean;
   defaultAddons: AddonPresetId[];
+  skipUninstalledPlugins?: boolean;
+  hostHandlesPreExecuteApproval?: boolean;
   homeDir?: string;
   projectDir?: string;
   targetDshDir?: string;
@@ -103,6 +105,7 @@ export interface ProbeResult {
   projectDir: string;
   detectedSources: DetectedSource[];
   totalFiles: number;
+  truncated?: boolean;
   recommendedAddons: AddonPresetId[];
 }
 
@@ -126,6 +129,7 @@ export interface PlanResult {
   corePlugins: string[];
   addonPlugins: string[];
   invalidAddons: string[];
+  uninstalledPlugins?: string[];
   plannedFiles: PlannedFileAction[];
   totalRedactions: number;
   cordisPatchPath: string;
@@ -164,6 +168,7 @@ export interface ApplyResult {
   writtenFiles: string[];
   redactionCount: number;
   pluginsConfigured: string[];
+  uninstalledPlugins?: string[];
   preservedRows: string[];
   approvalDecision: string;
   restartRequired: boolean;
@@ -188,6 +193,12 @@ export interface ToolDefinition {
   description: string;
   readOnly: boolean;
   inputSchema: Record<string, unknown>;
+  parameters?: Record<string, unknown>;
+  output?: {
+    schema: Record<string, unknown>;
+    render: (args: unknown, value: unknown) => Array<{ type: 'text'; text: string }>;
+  };
+  isConcurrencySafe?: () => boolean;
   execute: (input: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 

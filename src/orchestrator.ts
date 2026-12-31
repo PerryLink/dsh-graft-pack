@@ -1,7 +1,19 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+
+const nodeRequire = createRequire(import.meta.url);
+
+function isPluginInstalled(pluginName: string): boolean {
+  try {
+    nodeRequire.resolve(pluginName);
+    return true;
+  } catch {
+    return false;
+  }
+}
 import {
   DEFAULT_GRAFT_PACK_CONFIG,
   GraftPackError,
@@ -99,14 +111,19 @@ const TEXT_EXTENSIONS = new Set([
 const ENV_SECRET_LINE_RE =
   /^(\s*(?:export\s+)?([A-Z0-9_]*(?:API_KEY|ACCESS_KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|PRIVATE_KEY)[A-Z0-9_]*)\s*=\s*)(.+)$/gm;
 
-const URL_USERINFO_RE = /\b(https?:\/\/)([^:@/\s]+):([^@/\s]+)@/gi;
+const STRUCTURED_SECRET_KV_RE =
+  /(["']?([A-Za-z0-9_.-]*(?:api_?key|access_?key|secret|token|password|passwd|bearer|credential|private_?key|client_?secret)[A-Za-z0-9_.-]*)["']?\s*[:=]\s*["']?)([^\s"',;}\]]{6,})(["']?)/gi;
+
+const PEM_PRIVATE_KEY_RE =
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
+const URL_USERINFO_RE = /\b([a-z][a-z0-9+.-]*:\/\/)([^:@/\s]+):([^@/\s]+)@/gi;
 const BEARER_RE = /\b(Bearer\s+)([A-Za-z0-9._~+/=-]{8,})/gi;
-const BARE_BEARER_RE = /\b(e2e-bearer-[A-Za-z0-9._~+/=-]{4,})/gi;
 const BASIC_AUTH_RE = /\b(Basic\s+)([A-Za-z0-9+/=]{8,})/gi;
+const JWT_RE = /\b(eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b/g;
 const OPENAI_KEY_RE = /\b(sk-(?:live-|proj-|ant-)?[A-Za-z0-9_-]{12,})\b/g;
 const GITHUB_TOKEN_RE = /\b((?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{12,})\b/g;
 const AWS_KEY_RE = /\b(AKIA[0-9A-Z]{16})\b/g;
-const PASSWORD_LITERAL_RE = /\b(E2ePassw0rd-[A-Za-z0-9_-]+)\b/g;
+const SLACK_TOKEN_RE = /\b(xox[baprs]-[A-Za-z0-9-]{10,})\b/g;
 
 export function stripSecretsFromText(
   content: string,
@@ -115,6 +132,13 @@ export function stripSecretsFromText(
   const redactions: RedactionRecord[] = [];
   let sanitized = content;
 
+  // 0. PEM private key blocks
+  sanitized = sanitized.replace(PEM_PRIVATE_KEY_RE, () => {
+    const placeholder = '${KEYSEAM_REF:PRIVATE_KEY}';
+    redactions.push({ kind: 'pem_private_key', placeholder, source: sourceLabel });
+    return placeholder;
+  });
+
   // 1. Value-only replacement for KEY=VALUE secret lines (preserves key name)
   sanitized = sanitized.replace(
     ENV_SECRET_LINE_RE,
@@ -122,8 +146,8 @@ export function stripSecretsFromText(
       const trimmed = rawVal.trim();
       if (
         trimmed.length === 0 ||
-        /^\$\{KEYSEAM_REF:[A-Z0-9_]+\}$/.test(trimmed) ||
-        /^["']?\$\{KEYSEAM_REF:[A-Z0-9_]+\}["']?$/.test(trimmed)
+        /^\$\{KEYSEAM_REF:[A-Za-z0-9_:/-]+\}$/.test(trimmed) ||
+        /^["']?\$\{KEYSEAM_REF:[A-Za-z0-9_:/-]+\}["']?$/.test(trimmed)
       ) {
         return fullMatch;
       }
@@ -133,10 +157,11 @@ export function stripSecretsFromText(
     },
   );
 
-  // 2. URL embedded credentials (https://user:pass@host)
+  // 2. URL embedded credentials (any scheme, including postgres/redis/amqp/http/https)
   sanitized = sanitized.replace(
     URL_USERINFO_RE,
-    (_m: string, scheme: string) => {
+    (fullMatch: string, scheme: string, user: string, pass: string) => {
+      if (user.includes('${KEYSEAM_REF:') || pass.includes('${KEYSEAM_REF:')) return fullMatch;
       const placeholder = '${KEYSEAM_REF:URL_CREDENTIALS}';
       redactions.push({ kind: 'url_userinfo', placeholder, source: sourceLabel });
       return `${scheme}${placeholder}@`;
@@ -154,12 +179,6 @@ export function stripSecretsFromText(
     },
   );
 
-  sanitized = sanitized.replace(BARE_BEARER_RE, () => {
-    const placeholder = '${KEYSEAM_REF:BEARER_TOKEN}';
-    redactions.push({ kind: 'bare_bearer_token', placeholder, source: sourceLabel });
-    return placeholder;
-  });
-
   sanitized = sanitized.replace(
     BASIC_AUTH_RE,
     (fullMatch: string, prefix: string, token: string) => {
@@ -170,7 +189,31 @@ export function stripSecretsFromText(
     },
   );
 
-  // 4. Provider API keys & decoy password patterns
+  // 4. Structured JSON/YAML/TOML secret key-value fields
+  sanitized = sanitized.replace(
+    STRUCTURED_SECRET_KV_RE,
+    (fullMatch: string, prefix: string, keyName: string, rawVal: string, suffix: string) => {
+      if (
+        rawVal.includes('${KEYSEAM_REF:') ||
+        rawVal.includes('${credential:') ||
+        /^(?:true|false|null|none|undefined|Bearer|Basic)$/i.test(rawVal)
+      ) {
+        return fullMatch;
+      }
+      const normalizedKey = keyName.toUpperCase().replace(/[^A-Z0-9_]+/g, '_');
+      const placeholder = `\${KEYSEAM_REF:${normalizedKey}}`;
+      redactions.push({ kind: 'structured_secret_kv', placeholder, source: sourceLabel });
+      return `${prefix}${placeholder}${suffix}`;
+    },
+  );
+
+  // 5. Provider API keys, JWTs, and Slack tokens
+  sanitized = sanitized.replace(JWT_RE, () => {
+    const placeholder = '${KEYSEAM_REF:JWT_TOKEN}';
+    redactions.push({ kind: 'jwt_token', placeholder, source: sourceLabel });
+    return placeholder;
+  });
+
   sanitized = sanitized.replace(OPENAI_KEY_RE, () => {
     const placeholder = '${KEYSEAM_REF:API_KEY}';
     redactions.push({ kind: 'provider_api_key', placeholder, source: sourceLabel });
@@ -189,9 +232,9 @@ export function stripSecretsFromText(
     return placeholder;
   });
 
-  sanitized = sanitized.replace(PASSWORD_LITERAL_RE, () => {
-    const placeholder = '${KEYSEAM_REF:PASSWORD}';
-    redactions.push({ kind: 'password_literal', placeholder, source: sourceLabel });
+  sanitized = sanitized.replace(SLACK_TOKEN_RE, () => {
+    const placeholder = '${KEYSEAM_REF:SLACK_TOKEN}';
+    redactions.push({ kind: 'slack_token', placeholder, source: sourceLabel });
     return placeholder;
   });
 
@@ -200,26 +243,53 @@ export function stripSecretsFromText(
 
 function isTextFile(filePath: string): boolean {
   const base = path.basename(filePath).toLowerCase();
-  if (base === '.env' || base.startsWith('.env.') || base === '.cursorrules') {
+  if (
+    base === '.env' ||
+    base.startsWith('.env.') ||
+    base === '.cursorrules' ||
+    base === 'id_rsa' ||
+    base === 'id_ed25519' ||
+    base.endsWith('.pem') ||
+    base.endsWith('.key') ||
+    base.endsWith('.crt')
+  ) {
     return true;
   }
-  return TEXT_EXTENSIONS.has(path.extname(base));
+  if (TEXT_EXTENSIONS.has(path.extname(base))) {
+    return true;
+  }
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      const probeBuf = Buffer.alloc(512);
+      const bytesRead = fs.readSync(fd, probeBuf, 0, 512, 0);
+      return !probeBuf.subarray(0, bytesRead).includes(0);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
 }
 
-function collectFilesRecursively(targetPath: string, maxFiles = 200): string[] {
+function collectFilesRecursively(
+  targetPath: string,
+  maxFiles = 200,
+): { files: string[]; truncated: boolean } {
   if (!fs.existsSync(targetPath)) {
-    return [];
+    return { files: [], truncated: false };
   }
   const stat = fs.statSync(targetPath);
   if (stat.isFile()) {
-    return [targetPath];
+    return { files: [targetPath], truncated: false };
   }
   if (!stat.isDirectory()) {
-    return [];
+    return { files: [], truncated: false };
   }
   const collected: string[] = [];
+  let truncated = false;
   const stack: string[] = [targetPath];
-  while (stack.length > 0 && collected.length < maxFiles) {
+  while (stack.length > 0) {
     const dir = stack.pop();
     if (!dir) break;
     let entries: fs.Dirent[];
@@ -241,12 +311,16 @@ function collectFilesRecursively(targetPath: string, maxFiles = 200): string[] {
       if (entry.isDirectory()) {
         stack.push(fullPath);
       } else if (entry.isFile()) {
+        if (collected.length >= maxFiles) {
+          truncated = true;
+          break;
+        }
         collected.push(fullPath);
-        if (collected.length >= maxFiles) break;
       }
     }
+    if (truncated) break;
   }
-  return collected;
+  return { files: collected, truncated };
 }
 
 function sha256Buffer(buf: Buffer): string {
@@ -299,6 +373,7 @@ export class GraftPackOrchestrator {
 
     const detectedSources: DetectedSource[] = [];
     let totalFiles = 0;
+    let truncated = false;
     let hasMcpConfig = false;
     let hasHooksOrRoutines = false;
 
@@ -311,18 +386,20 @@ export class GraftPackOrchestrator {
 
       for (const rel of spec.homePaths) {
         const candidate = path.join(homeDir, rel);
-        const files = collectFilesRecursively(candidate);
-        if (files.length > 0) {
+        const res = collectFilesRecursively(candidate);
+        if (res.truncated) truncated = true;
+        if (res.files.length > 0) {
           rootPath ??= candidate;
-          for (const f of files) discovered.add(f);
+          for (const f of res.files) discovered.add(f);
         }
       }
       for (const rel of spec.projectPaths) {
         const candidate = path.join(projectDir, rel);
-        const files = collectFilesRecursively(candidate);
-        if (files.length > 0) {
+        const res = collectFilesRecursively(candidate);
+        if (res.truncated) truncated = true;
+        if (res.files.length > 0) {
           rootPath ??= candidate;
-          for (const f of files) discovered.add(f);
+          for (const f of res.files) discovered.add(f);
         }
       }
 
@@ -353,6 +430,7 @@ export class GraftPackOrchestrator {
       projectDir,
       detectedSources,
       totalFiles,
+      ...(truncated ? { truncated: true } : {}),
       recommendedAddons,
     };
   }
@@ -401,17 +479,23 @@ export class GraftPackOrchestrator {
       }
     }
 
+    const uninstalledPlugins = resolved.all.filter((pkg) => !isPluginInstalled(pkg));
+    const pluginsToMerge = this.config.skipUninstalledPlugins
+      ? resolved.all.filter((pkg) => !uninstalledPlugins.includes(pkg))
+      : resolved.all;
+
     const cordisPatchPath = path.join(targetDshDir, 'cordis.patch.yml');
     const existingYaml = fs.existsSync(cordisPatchPath)
       ? fs.readFileSync(cordisPatchPath, 'utf8')
       : null;
-    const merged = mergeCordisPatchYaml(existingYaml, resolved.all);
+    const merged = mergeCordisPatchYaml(existingYaml, pluginsToMerge);
 
     return {
       targetDshDir,
       corePlugins: resolved.core,
       addonPlugins: resolved.addons,
       invalidAddons: resolved.invalidAddons,
+      uninstalledPlugins,
       plannedFiles,
       totalRedactions,
       cordisPatchPath,
@@ -515,14 +599,22 @@ export class GraftPackOrchestrator {
           outBuf = fs.readFileSync(item.sourcePath);
         }
 
-        fs.writeFileSync(item.targetPath, outBuf);
-        writtenFiles.push(item.targetPath);
+        // Register manifest entry BEFORE write so any partial write is always rolled back
         manifestEntries.push({
           targetPath: item.targetPath,
           existedBefore: backup.existedBefore,
           backupRelPath: backup.backupRelPath,
           sha256After: sha256Buffer(outBuf),
         });
+        const tmpFile = `${item.targetPath}.${process.pid}.${writeIndex}.tmp`;
+        try {
+          fs.writeFileSync(tmpFile, outBuf);
+          fs.renameSync(tmpFile, item.targetPath);
+        } catch (writeErr) {
+          fs.rmSync(tmpFile, { force: true });
+          throw writeErr;
+        }
+        writtenFiles.push(item.targetPath);
         writeIndex += 1;
       }
 
@@ -539,24 +631,35 @@ export class GraftPackOrchestrator {
         ? fs.readFileSync(planRes.cordisPatchPath, 'utf8')
         : null;
       const resolved = resolvePresetPlugins(addonsToUse);
-      const merged = mergeCordisPatchYaml(existingYaml, resolved.all);
+      const uninstalledPlugins = resolved.all.filter((pkg) => !isPluginInstalled(pkg));
+      const pluginsToMerge = this.config.skipUninstalledPlugins
+        ? resolved.all.filter((pkg) => !uninstalledPlugins.includes(pkg))
+        : resolved.all;
+      const merged = mergeCordisPatchYaml(existingYaml, pluginsToMerge);
       fs.mkdirSync(path.dirname(planRes.cordisPatchPath), { recursive: true });
       const patchBuf = Buffer.from(merged.yaml, 'utf8');
-      fs.writeFileSync(planRes.cordisPatchPath, patchBuf);
-      writtenFiles.push(planRes.cordisPatchPath);
       manifestEntries.push({
         targetPath: planRes.cordisPatchPath,
         existedBefore: patchBackup.existedBefore,
         backupRelPath: patchBackup.backupRelPath,
         sha256After: sha256Buffer(patchBuf),
       });
+      const tmpPatch = `${planRes.cordisPatchPath}.${process.pid}.tmp`;
+      try {
+        fs.writeFileSync(tmpPatch, patchBuf);
+        fs.renameSync(tmpPatch, planRes.cordisPatchPath);
+      } catch (writeErr) {
+        fs.rmSync(tmpPatch, { force: true });
+        throw writeErr;
+      }
+      writtenFiles.push(planRes.cordisPatchPath);
 
       const manifest: SnapshotManifest = {
         snapshotId,
         createdAt: new Date().toISOString(),
         targetDshDir: planRes.targetDshDir,
         cordisPatchPath: planRes.cordisPatchPath,
-        pluginsInstalled: resolved.all,
+        pluginsInstalled: pluginsToMerge,
         files: manifestEntries,
         rolledBack: false,
         rolledBackAt: null,
@@ -575,7 +678,8 @@ export class GraftPackOrchestrator {
         cordisPatchPath: planRes.cordisPatchPath,
         writtenFiles,
         redactionCount,
-        pluginsConfigured: resolved.all,
+        pluginsConfigured: pluginsToMerge,
+        uninstalledPlugins,
         preservedRows: merged.preserved,
         approvalDecision,
         restartRequired: true,
@@ -593,6 +697,12 @@ export class GraftPackOrchestrator {
           fs.rmSync(entry.targetPath, { force: true });
         }
       }
+      // Remove failed empty/incomplete snapshot directory so subsequent no-arg rollback is not poisoned
+      try {
+        fs.rmSync(snapshotDir, { recursive: true, force: true });
+      } catch {
+        // best-effort cleanup
+      }
       throw new GraftPackError(
         'APPLY_FAILED_ROLLED_BACK',
         `Apply failed and was automatically rolled back: ${err instanceof Error ? err.message : String(err)}`,
@@ -603,7 +713,7 @@ export class GraftPackOrchestrator {
 
   async rollback(input: RollbackInput = {}): Promise<RollbackResult> {
     const { targetDshDir } = this.resolveDirs(input);
-    const snapshotsRoot = path.join(targetDshDir, '.graft-pack-snapshots');
+    const snapshotsRoot = path.resolve(targetDshDir, '.graft-pack-snapshots');
 
     let snapshotId = input.snapshotId;
     if (!snapshotId) {
@@ -616,7 +726,7 @@ export class GraftPackOrchestrator {
       }
       const candidates = fs
         .readdirSync(snapshotsRoot, { withFileTypes: true })
-        .filter((d) => d.isDirectory())
+        .filter((d) => d.isDirectory() && fs.existsSync(path.join(snapshotsRoot, d.name, 'snapshot-manifest.json')))
         .map((d) => d.name)
         .sort();
       snapshotId = candidates[candidates.length - 1];
@@ -630,7 +740,22 @@ export class GraftPackOrchestrator {
       );
     }
 
-    const snapshotDir = path.join(snapshotsRoot, snapshotId);
+    if (!/^[A-Za-z0-9._-]+$/.test(snapshotId) || snapshotId === '.' || snapshotId === '..') {
+      throw new GraftPackError(
+        'INVALID_INPUT',
+        `Invalid snapshotId: ${snapshotId}`,
+        { targetDshDir, snapshotId },
+      );
+    }
+
+    const snapshotDir = path.resolve(snapshotsRoot, snapshotId);
+    if (!snapshotDir.startsWith(`${snapshotsRoot}${path.sep}`)) {
+      throw new GraftPackError(
+        'INVALID_INPUT',
+        `Invalid snapshotId path traversal blocked: ${snapshotId}`,
+        { targetDshDir, snapshotId },
+      );
+    }
     const manifestPath = path.join(snapshotDir, 'snapshot-manifest.json');
     if (!fs.existsSync(manifestPath)) {
       throw new GraftPackError(
