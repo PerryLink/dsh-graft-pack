@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+  </defs>
+  <rect width="960" height="320" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <text x="28" y="34" font-size="15" font-weight="700" fill="#0F172A">dsh-graft-pack — Thin Core + On-Demand Addon Architecture</text>
+  <text x="28" y="54" font-size="12" fill="#64748B">Read-only by default · Zero-plaintext secret stripping · Lossless cordis.patch.yml merge · Transactional SHA-256 rollback</text>
+
+  <!-- Column 1: 8 Source Harnesses -->
+  <rect x="28" y="76" width="195" height="216" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="44" y="100" font-size="13" font-weight="700" fill="#1E293B">8 Source Harnesses</text>
+  <text x="44" y="122" font-size="11.5" fill="#475569">• Claude Code (.claude)</text>
+  <text x="44" y="142" font-size="11.5" fill="#475569">• Cursor (.cursor / .mdc)</text>
+  <text x="44" y="162" font-size="11.5" fill="#475569">• Codex (.codex / AGENTS)</text>
+  <text x="44" y="182" font-size="11.5" fill="#475569">• Trae (.trae)</text>
+  <text x="44" y="202" font-size="11.5" fill="#475569">• OpenCode / WorkBuddy</text>
+  <text x="44" y="222" font-size="11.5" fill="#475569">• OpenClaw / Hermes</text>
+  <rect x="44" y="242" width="163" height="34" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="54" y="257" font-size="10.5" font-weight="600" fill="#1D4ED8">Source dirs stay untouched</text>
+  <text x="54" y="270" font-size="10" fill="#3B82F6">Zero writes to original tools</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="223" y1="184" x2="256" y2="184" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 2: Safe 3-Step Pipeline -->
+  <rect x="260" y="76" width="248" height="216" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="276" y="100" font-size="13" font-weight="700" fill="#1E3A8A">Safe 3-Step Migration Gate</text>
+
+  <rect x="276" y="114" width="216" height="44" rx="7" fill="#F0FDF4" stroke="#86EFAC"/>
+  <text x="288" y="132" font-size="11.5" font-weight="700" fill="#166534">1. graft_pack_probe / plan</text>
+  <text x="288" y="148" font-size="10.5" fill="#15803D">Read-only · Diff preview · Secret count</text>
+
+  <rect x="276" y="168" width="216" height="48" rx="7" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="288" y="186" font-size="11.5" font-weight="700" fill="#92400E">2. Secret Strip + Approval</text>
+  <text x="288" y="202" font-size="10.5" fill="#B45309">${KEYSEAM_REF:...} · tools/pre-execute</text>
+
+  <rect x="276" y="226" width="216" height="50" rx="7" fill="#EFF6FF" stroke="#93C5FD"/>
+  <text x="288" y="244" font-size="11.5" font-weight="700" fill="#1E40AF">3. graft_pack_apply / rollback</text>
+  <text x="288" y="260" font-size="10.5" fill="#1D4ED8">Atomic SHA-256 snapshot · 1-cmd undo</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="508" y1="142" x2="546" y2="142" stroke="#2563EB" stroke-width="2" marker-end="url(#arrow-accent)"/>
+  <line x1="508" y1="234" x2="546" y2="234" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 3: Core 4 + Addons -->
+  <rect x="550" y="76" width="382" height="104" rx="10" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
+  <text x="566" y="99" font-size="13" font-weight="700" fill="#1E40AF">Core 4 (Bundled by Default — 1 Install)</text>
+  <rect x="566" y="110" width="168" height="26" rx="5" fill="#EFF6FF"/>
+  <text x="576" y="127" font-size="11" font-weight="600" fill="#1E3A8A">dsh-desk-migrate</text>
+  <rect x="746" y="110" width="168" height="26" rx="5" fill="#EFF6FF"/>
+  <text x="756" y="127" font-size="11" font-weight="600" fill="#1E3A8A">dsh-skill-graft</text>
+  <rect x="566" y="142" width="168" height="26" rx="5" fill="#EFF6FF"/>
+  <text x="576" y="159" font-size="11" font-weight="600" fill="#1E3A8A">dsh-agent-graft</text>
+  <rect x="746" y="142" width="168" height="26" rx="5" fill="#EFF6FF"/>
+  <text x="756" y="159" font-size="11" font-weight="600" fill="#1E3A8A">dsh-permission-rules</text>
+
+  <rect x="550" y="192" width="382" height="100" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="566" y="215" font-size="13" font-weight="700" fill="#334155">4 On-Demand Addon Presets (1 Restart)</text>
+  <text x="566" y="236" font-size="11" fill="#475569"><tspan font-weight="700" fill="#0F172A">protocol:</tspan> acp-a2a · mcp-iframe · mcp-panel · mcp-extras</text>
+  <text x="566" y="253" font-size="11" fill="#475569"><tspan font-weight="700" fill="#0F172A">workflow:</tspan> cronkit · browserbox · reach</text>
+  <text x="566" y="270" font-size="11" fill="#475569"><tspan font-weight="700" fill="#0F172A">observe:</tspan> memento · observe   <tspan font-weight="700" fill="#0F172A">dev:</tspan> lsp-actions · api-lab</text>
+</svg>

@@ -28,6 +28,8 @@
     "locale/*.json",
     "CHANGELOG.md",
     "README.md",
+    "README-*.md",
+    "docs/assets/*.svg",
     "LICENSE"
   ],
   "dsh": {
@@ -84,7 +86,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/*.test.ts",
-    "check": "pnpm run typecheck && pnpm run build && pnpm test",
+    "check:readmes": "node scripts/check-readme-sync.mjs",
+    "check": "pnpm run typecheck && pnpm run build && pnpm test && pnpm run check:readmes",
     "prepack": "npm run build"
   },
   "dependencies": {
