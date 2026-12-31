@@ -1,6 +1,6 @@
 {
   "name": "dsh-graft-pack",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": false,
   "description": "Single-entrypoint migration & onboarding meta-plugin for DeepSeek Harness (DSH): bundles Core 4 migration/grafting plugins (dsh-desk-migrate, dsh-skill-graft, dsh-agent-graft, dsh-permission-rules) with zero-plaintext secret stripping, lossless cordis.patch.yml merging, and one-restart Addon presets.",
   "author": "PerryLink",

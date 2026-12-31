@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.2] - 2026-12-31
+
+### Security
+
+- Replace hardcoded decoy regexes with general secret scrubbing for JSON/YAML/TOML values, DSNs, PEM keys, JWTs, and Slack tokens.
+
+### Fixed
+
+- Make apply writes atomic and pre-register rollback manifests; reject snapshotId path traversal and preserve YAML indentation/comments when merging plugin rows.
+- Report uninstalled plugins and truncated probes, and avoid duplicate approval prompts when the host handles `tools/pre-execute`.
+
+### Changed
+
+- Expose DSH 0.4.1 `defineTool` metadata (`parameters`, `output`, `isConcurrencySafe`) while keeping `inputSchema` compatibility.
+- Standardize 11-language READMEs with dual-theme architecture SVGs and add the README sync gate.
+
 ## [0.1.1] - 2026-12-31
 
 ### Changed
