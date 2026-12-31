@@ -1,0 +1,6 @@
+minimumReleaseAgeExclude:
+  - '@perrylink/dsh-core@0.1.0'
+  - dsh-agent-graft@0.2.0
+  - dsh-desk-migrate@0.3.0
+  - dsh-permission-rules@0.11.0
+  - dsh-skill-graft@0.5.0

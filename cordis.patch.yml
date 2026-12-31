@@ -1,0 +1,8 @@
+- insert:
+    - id: perrylink-graft-pack
+      name: dsh-graft-pack
+      config:
+        enabled: true
+        readOnly: true
+        autoDetectSources: true
+        defaultAddons: []
