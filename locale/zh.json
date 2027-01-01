@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "DSH 嫁接迁移包",
+    "description": "单入口迁入编排插件：一键承接 Claude Code / Cursor / Codex / Trae 等 8 大工具规则与技能，默认只读、零明文密钥脱敏、原子快照回滚。",
+    "detail": "docs/MARKET-zh.md"
+  },
+  "name": "DSH 嫁接迁移包 (dsh-graft-pack)",
+  "description": "单入口迁入元插件：一键承接 Claude Code / Cursor / Codex / Trae 规则、技能、子代理、Hook 与历史会话，支持零明文脱敏、无损合并 cordis.patch.yml 与按需拉起扩展档位。",
+  "commands": {
+    "graftPack": "探测本机外部 Harness 资产并生成单次重启迁入计划"
+  }
+}

@@ -29,6 +29,7 @@
     "CHANGELOG.md",
     "README.md",
     "README-*.md",
+    "docs/*.md",
     "docs/assets/*.svg",
     "LICENSE"
   ],

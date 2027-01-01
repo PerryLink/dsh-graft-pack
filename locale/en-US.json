@@ -1,4 +1,9 @@
 {
+  "meta": {
+    "title": "DSH Graft Pack",
+    "description": "Single-entrypoint migration orchestrator for DeepSeek Harness: migrate rules, skills, subagents, and hooks from 8 tools with read-only preview, secret stripping, and atomic rollback.",
+    "detail": "docs/MARKET-en.md"
+  },
   "name": "DSH Graft Pack (dsh-graft-pack)",
   "description": "Single-entrypoint onboarding meta-plugin for DeepSeek Harness: migrates rules, skills, subagents, hooks, and sessions from Claude Code, Cursor, Codex, and Trae with zero-plaintext redaction and lossless cordis.patch.yml merging.",
   "commands": {
