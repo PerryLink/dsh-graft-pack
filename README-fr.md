@@ -4,7 +4,7 @@
 
 **Migrez vos règles, skills et permissions Cursor, Claude Code, Codex et Trae vers DeepSeek Harness (DSH 0.4.1+) en une commande — suppression automatique des secrets et retour arrière en un appel.**
 
-Version actuelle `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+Version actuelle `v0.1.3` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · **Français** · [Deutsch](README-de.md) · [Русский](README-ru.md)
 

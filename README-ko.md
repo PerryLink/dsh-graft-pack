@@ -4,7 +4,7 @@
 
 **명령어 한 줄로 Cursor / Claude Code / Codex / Trae의 규칙·스킬·권한을 DeepSeek Harness(DSH 0.4.1+)로 무손실 이전 — 평문 시크릿 자동 제거 및 원콜 롤백.**
 
-현재 버전 `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+현재 버전 `v0.1.3` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · **한국어** · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 

@@ -4,7 +4,7 @@
 
 **एक कमांड में Cursor, Claude Code, Codex और Trae के नियम, स्किल्स और अनुमतियाँ DeepSeek Harness (DSH 0.4.1+) में सुरक्षित रूप से माइग्रेट करें — स्वचालित सीक्रेट स्ट्रिपिंग और वन-कॉल रोलबैक के साथ।**
 
-वर्तमान संस्करण `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+वर्तमान संस्करण `v0.1.3` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · **हिन्दी** · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 

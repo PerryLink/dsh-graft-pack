@@ -4,7 +4,7 @@
 
 **1 條指令把 Cursor / Claude Code / Codex / Trae 的規則、技能與權限無損遷入 DeepSeek Harness（DSH 0.4.1+）——明文金鑰自動剝離，改錯一鍵還原。**
 
-目前版本 `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+目前版本 `v0.1.3` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
 
 [简体中文](README.md) · [English](README-en.md) · **繁體中文** · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
