@@ -55,3 +55,9 @@ Once verified, set `readOnly: false`, call `graft_pack_apply` through the approv
 | `defaultAddons` | `[]` | Default Addon presets to merge (`protocol`, `workflow`, `observe`, `dev`) |
 | `skipUninstalledPlugins` | `false` | Skip uninstalled Addon rows and report them under `uninstalledPlugins` |
 | `hostHandlesPreExecuteApproval` | `false` | Defer approval to host `tools/pre-execute` to avoid duplicate prompts |
+
+## Security & Privacy Boundaries
+
+- **Read-only default and untouched source configs**: Ships with `readOnly: true` exposing only `graft_pack_probe` and `graft_pack_plan`; all 8 source tool directories remain strictly read-only.
+- **Zero plaintext secret writes**: Strips secrets from `.env`, JSON, YAML, TOML, DSNs, PEM private keys, JWTs, and API keys into `${KEYSEAM_REF:...}` placeholders before writing to disk.
+- **Atomic snapshots, unified approval, and rollback**: Writing via `graft_pack_apply` requires `readOnly: false` plus `tools/pre-execute` / `ctx.approval`; a SHA-256 `snapshot-manifest.json` is written atomically before changes, with automatic rollback on failure and one-call restore via `graft_pack_rollback`.

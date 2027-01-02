@@ -1,23 +1,24 @@
 <div align="center">
 
-# `dsh-graft-pack`
+# dsh-graft-pack
 
 **명령어 한 줄로 Cursor / Claude Code / Codex / Trae의 규칙·스킬·권한을 DeepSeek Harness(DSH 0.4.1+)로 무손실 이전 — 평문 시크릿 자동 제거 및 원콜 롤백.**
 
+현재 버전 `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · **한국어** · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
-`DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+</div>
 
-```bash
-dsh plugin add dsh-graft-pack
-```
+<!-- automd:compat -->
+> 호환성: DSH `>=0.4.0-alpha.1 <0.5.0-0`(`0.4.1-alpha.1` PTC 기본 모드 정렬) · Node `^24.22.3 || >=26.13.1` · `MIT` · 기본 읽기 전용·평문 시크릿 미기록
+<!-- /automd:compat -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-graft-pack-flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dsh-graft-pack-flow-light.svg">
   <img alt="dsh-graft-pack Thin Core + 온디맨드 Addon 아키텍처" src="docs/assets/dsh-graft-pack-flow-light.svg" width="100%">
 </picture>
-
-</div>
 
 ## 왜 `dsh-graft-pack`이 필요한가요?
 

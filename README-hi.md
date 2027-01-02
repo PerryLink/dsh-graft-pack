@@ -1,23 +1,24 @@
 <div align="center">
 
-# `dsh-graft-pack`
+# dsh-graft-pack
 
 **एक कमांड में Cursor, Claude Code, Codex और Trae के नियम, स्किल्स और अनुमतियाँ DeepSeek Harness (DSH 0.4.1+) में सुरक्षित रूप से माइग्रेट करें — स्वचालित सीक्रेट स्ट्रिपिंग और वन-कॉल रोलबैक के साथ।**
 
+वर्तमान संस्करण `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · **हिन्दी** · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
-`DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+</div>
 
-```bash
-dsh plugin add dsh-graft-pack
-```
+<!-- automd:compat -->
+> संगतता: DSH `>=0.4.0-alpha.1 <0.5.0-0` (`0.4.1-alpha.1` डिफ़ॉल्ट PTC मोड संरेखित) · Node `^24.22.3 || >=26.13.1` · `MIT` · डिफ़ॉल्ट रीड-ओनली, शून्य प्लेनटेक्स्ट सीक्रेट लेखन
+<!-- /automd:compat -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-graft-pack-flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dsh-graft-pack-flow-light.svg">
   <img alt="dsh-graft-pack Thin Core + On-Demand Addon आर्किटेक्चर" src="docs/assets/dsh-graft-pack-flow-light.svg" width="100%">
 </picture>
-
-</div>
 
 ## `dsh-graft-pack` क्यों?
 

@@ -1,23 +1,24 @@
 <div align="center">
 
-# `dsh-graft-pack`
+# dsh-graft-pack
 
 **Перенесите правила, skills и права из Cursor, Claude Code, Codex и Trae в DeepSeek Harness (DSH 0.4.1+) одной командой — с автоматической очисткой секретов и откатом в один вызов.**
 
+Текущая версия `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · **Русский**
 
-`DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+</div>
 
-```bash
-dsh plugin add dsh-graft-pack
-```
+<!-- automd:compat -->
+> Совместимость: DSH `>=0.4.0-alpha.1 <0.5.0-0` (выровнено под PTC по умолчанию в `0.4.1-alpha.1`) · Node `^24.22.3 || >=26.13.1` · `MIT` · Только чтение по умолчанию, без записи секретов в открытом виде
+<!-- /automd:compat -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-graft-pack-flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dsh-graft-pack-flow-light.svg">
   <img alt="Архитектура Thin Core + Addons по требованию dsh-graft-pack" src="docs/assets/dsh-graft-pack-flow-light.svg" width="100%">
 </picture>
-
-</div>
 
 ## Зачем нужен `dsh-graft-pack`?
 

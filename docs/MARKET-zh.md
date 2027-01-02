@@ -57,3 +57,9 @@ cordis.patch.yml preview: +4 rows merged, 0 existing rows overwritten
 | `defaultAddons` | `[]` | 默认合并的 Addon 预设（`protocol` / `workflow` / `observe` / `dev`） |
 | `skipUninstalledPlugins` | `false` | 跳过当前环境未安装的 Addon 行并列出 `uninstalledPlugins` |
 | `hostHandlesPreExecuteApproval` | `false` | 交由宿主 `tools/pre-execute` 统一审批，避免重复弹窗 |
+
+## 安全与隐私边界
+
+- **默认只读与源目录零修改**：安装后默认 `readOnly: true`，仅暴露 `graft_pack_probe` 与 `graft_pack_plan` 两个并发安全只读工具；对 8 大源工具目录全程只读，绝不改动原工具文件。
+- **零明文密钥落盘**：写入前自动扫描 `.env` / JSON / YAML / TOML / DSN / PEM 私钥 / JWT / API Key，全部替换为 `${KEYSEAM_REF:...}` 占位符，避免真实密钥写入目标配置。
+- **原子快照、统一审批与一键回滚**：开启 `readOnly: false` 后调用 `graft_pack_apply` 仍须通过 `tools/pre-execute` / `ctx.approval` 审批；落盘前先原子写入 SHA-256 `snapshot-manifest.json`，异常自动回滚，亦可随时通过 `graft_pack_rollback` 逐字节还原。

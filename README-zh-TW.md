@@ -1,23 +1,24 @@
 <div align="center">
 
-# `dsh-graft-pack`
+# dsh-graft-pack
 
 **1 條指令把 Cursor / Claude Code / Codex / Trae 的規則、技能與權限無損遷入 DeepSeek Harness（DSH 0.4.1+）——明文金鑰自動剝離，改錯一鍵還原。**
 
+目前版本 `v0.1.2` · `DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+
 [简体中文](README.md) · [English](README-en.md) · **繁體中文** · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 
-`DSH ^0.4.1-alpha.1` · `Node ^24.22.3 || >=26.13.1` · `Default: readOnly: true` · `MIT`
+</div>
 
-```bash
-dsh plugin add dsh-graft-pack
-```
+<!-- automd:compat -->
+> 相容性：DSH `>=0.4.0-alpha.1 <0.5.0-0`（已對齊 `0.4.1-alpha.1` PTC 預設模式） · Node `^24.22.3 || >=26.13.1` · `MIT` · 預設唯讀零明文寫入
+<!-- /automd:compat -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-graft-pack-flow-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dsh-graft-pack-flow-light.svg">
   <img alt="dsh-graft-pack 瘦核心 + 按需擴充架構圖" src="docs/assets/dsh-graft-pack-flow-light.svg" width="100%">
 </picture>
-
-</div>
 
 ## 為什麼需要 `dsh-graft-pack`？
 
